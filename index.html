@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Dynamic Sidebar Dashboard</title>
+    <style>
+        body {
+            margin: 0;
+            background-color: #111;
+            font-family: 'Orbitron', sans-serif;
+            color: white;
+            height: 100vh;
+            overflow: auto;
+        }
+
+        .container {
+            display: flex;
+            height: 100vh;
+            transition: all 0.3s ease-in-out;
+            overflow: hidden;
+        }
+
+        .sidebar {
+            width: 15vw;
+            min-width: 90px;
+            max-width: 300px;
+            background: linear-gradient(to bottom right, #ab20fd, #1f1f2e);
+            transition: width 0.3s ease-in-out;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            position: relative;
+            height: 100vh;
+            overflow-y: auto;
+        }
+
+        .sidebar.collapsed {
+            width: 90px;
+        }
+
+        .toggle-btn {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            font-size: 24px;
+            background: none;
+            border: none;
+            color: white;
+            cursor: pointer;
+            z-index: 10;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0;
+            width: 32px;
+            height: 32px;
+            line-height: 1;
+            border-radius: 6px;
+        }
+
+        .toggle-btn:hover {
+            outline: 2px solid #fff;
+            outline-offset: 2px;
+        }
+
+        .logo {
+            width: 85%;
+            margin-top: 60px;
+            padding: 0 20px;
+            text-align: right;
+            font-size: 20px;
+            font-weight: bold;
+            color: white;
+            transition: all 0.3s ease-in-out;
+        }
+
+        .collapsed .logo {
+            text-align: center;
+            padding: 0;
+        }
+
+        .home-btn {
+            font-size: 16px;
+            background: none;
+            border: none;
+            color: white;
+            cursor: pointer;
+            margin-top: 60px;
+            padding: 10px 15px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            width: 100%;
+        }
+
+        .home-btn:hover {
+            background-color: rgba(255, 255, 255, 0.05);
+            color: #ddd;
+        }
+
+        .home-btn span.icon {
+            font-size: 24px;
+        }
+
+        .sidebar-buttons {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start;
+            gap: 15px;
+            padding: 30px 10px;
+            width: 100%;
+        }
+
+        .sidebar button {
+            width: 100%;
+            padding: 10px;
+            background-color: transparent;
+            border: none;
+            color: #ccc;
+            font-size: 14px;
+            border-radius: 6px;
+            text-align: left;
+            cursor: pointer;
+            transition: background-color 0.2s ease-in-out, color 0.2s ease-in-out;
+        }
+
+        .sidebar button:hover {
+            background-color: rgba(255, 255, 255, 0.05);
+            color: white;
+        }
+
+        .main-content {
+            flex-grow: 1;
+            padding: 40px;
+            transition: margin-left 0.3s ease-in-out;
+            margin-left: 10vw;
+            overflow-y: auto;
+            max-height: calc(100vh - 80px);
+            padding-bottom: 80px;
+        }
+
+        .main-content.full {
+            margin-left: 90px;
+        }
+
+        .collapsed .sidebar button span.full-label {
+            display: none;
+        }
+
+        .collapsed .sidebar button span.short-label {
+            display: inline;
+        }
+
+        .sidebar button span.short-label {
+            display: none;
+        }
+
+        .data-table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 20px;
+        background-color: #1e1e1e;
+        color: #fff;
+        }
+    
+        .data-table th, .data-table td {
+            padding: 12px 15px;
+            text-align: left;
+            border-bottom: 1px solid #444;
+        }
+    
+        .data-table th {
+            background-color: #333;
+            font-weight: bold;
+        }
+    
+        .data-table tr:hover {
+            background-color: rgba(255, 255, 255, 0.05);
+        }
+    
+        .prediction-container {
+            margin-top: 30px;
+        }
+    
+        .chart-container {
+            width: 100%;
+            height: 400px;
+            margin-top: 30px;
+        }
+        
+        /* Custom scrollbar styling */
+        ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+        }
+
+        ::-webkit-scrollbar-track {
+    background: rgba(255, 255, 255, 0.05);
+    border-radius: 5px;
+        }
+
+        ::-webkit-scrollbar-thumb {
+        background: #ab20fd;
+        border-radius: 5px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+        background: #c462ff;
+        }
+
+
+    </style>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500&display=swap" rel="stylesheet">
+</head>
+<body>
+
+    <div class="container">
+        <div class="sidebar" id="sidebar">
+            <button class="toggle-btn" onclick="toggleSidebar()">&#9776;</button>
+
+            <button class="home-btn" onclick="showHomePage()">
+                <span class="icon">&#8962;</span>
+                <span class="full-label">Home</span>
+            </button>
+
+            <div class="sidebar-buttons">
+                <button onclick="showContent('capacity')">
+                    <span class="short-label">Ca</span>
+                    <span class="full-label">Capacity</span>
+                </button>
+                <button onclick="showContent('reorder')">
+                    <span class="short-label">Re</span>
+                    <span class="full-label">Reorder</span>
+                </button>
+                <button onclick="showContent('Forecasted Demand')">
+                    <span class="short-label">FD</span>
+                    <span class="full-label">Forecasted Demand</span>
+                </button>
+            </div>
+        </div>
+
+        <div class="main-content" id="mainContent">
+            <h1>Welcome to the Dashboard</h1>
+            <p>Select an option from the sidebar to view specific content.</p>
+        </div>
+    </div>
+
+    <script>
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            const content = document.getElementById('mainContent');
+            sidebar.classList.toggle('collapsed');
+            content.classList.toggle('full');
+        }
+
+        function showHomePage() {
+            const content = document.getElementById('mainContent');
+            content.innerHTML = `
+                <h1>Welcome to the Dashboard</h1>
+                <p>Select an option from the sidebar to view specific content.</p>
+            `;
+        }
+
+        function showContent(type) {
+            const content = document.getElementById('mainContent');
+            if (type === 'capacity') {
+                content.innerHTML = `
+                    <h1>Capacity Overview</h1>
+                    <p>This section provides insights into warehouse and resource capacity levels.</p>
+                `;
+            } else if (type === 'reorder') {
+                content.innerHTML = `
+                    <h1>Reorder Availability</h1>
+                    <p>Track which items are below threshold and need reordering.</p>
+                `;
+            } else if (type === 'Forecasted Demand') {
+                content.innerHTML = `
+                    <h1>Cycle Time Analysis</h1>
+                    <p>Analyze the time taken from inventory input to order fulfillment.</p>
+                    <div class="prediction-container">
+                        <h2>30-Day Demand Forecast</h2>
+                        <div id="predictions-table"></div>
+                        <div class="chart-container">
+                            <canvas id="demandChart"></canvas>
+                        </div>
+                    </div>
+                `;
+        
+                // Load predictions
+                loadPredictions();
+            }
+        }
+
+        // New function to load predictions
+        function loadPredictions() {
+            fetch('/get_predictions')
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        document.getElementById('predictions-table').innerHTML = data.table_html;
+                
+                // Initialize chart
+                        initializeChart(data.chart_data);
+                    } else {
+                        document.getElementById('predictions-table').innerHTML = 
+                            `<p class="error">Error loading predictions: ${data.error}</p>`;
+                            }
+                        })
+                .catch(error => {
+                    document.getElementById('predictions-table').innerHTML = 
+                        `<p class="error">Failed to load predictions: ${error.message}</p>`;
+                });
+        }
+
+        // Chart initialization function
+        function initializeChart(chartData) {
+            const ctx = document.getElementById('demandChart').getContext('2d');
+            new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: chartData.dates,
+                    datasets: [{
+                        label: 'Predicted Demand',
+                        data: chartData.demand,
+                        borderColor: '#ab20fd',
+                        backgroundColor: 'rgba(171, 32, 253, 0.1)',
+                        borderWidth: 2,
+                        fill: true,
+                        tension: 0.4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: false,
+                            grid: {
+                                color: 'rgba(255, 255, 255, 0.1)'
+                            },
+                            ticks: {
+                                color: '#fff'
+                            }
+                        },
+                        x: {
+                            grid: {
+                                color: 'rgba(255, 255, 255, 0.1)'
+                            },
+                            ticks: {
+                                color: '#fff'
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            labels: {
+                                color: '#fff',
+                                font: {
+                                    family: "'Orbitron', sans-serif"
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+    </script>
+    <!-- Add this to your head section -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</body>
+</html>
